@@ -1,0 +1,1188 @@
+<?php include("conexion.php"); ?>
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Web Oficial CBTis 234 - Muro Digital & Gestión Escolar</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Custom Style Overrides & Tailwind Extensions -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        guinda: {
+                            50: '#fcf3f5',
+                            100: '#f7e6e9',
+                            200: '#f0d0d7',
+                            300: '#e3aba7',
+                            400: '#d27d86',
+                            500: '#bd5360',
+                            600: '#a33948',
+                            700: '#882937',
+                            800: '#6b1d2f', /* Guinda Institucional Principal (#6b1d2f) */
+                            900: '#541926',
+                            950: '#330a13',
+                        },
+                        oro: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24', /* Oro/Ámbar Secundario */
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                            800: '#92400e',
+                            900: '#78350f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* Animations */
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-animate {
+            animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.96) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Toast notification */
+        .toast-enter {
+            animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes toastSlideIn {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-guinda-800 selection:text-white">
+
+    <!-- ENCABEZADO Y BARRA DE NAVEGACIÓN -->
+    <header class="bg-guinda-800 text-white shadow-xl sticky top-0 z-40 border-b-2 border-oro-400/40">
+        <!-- Top Bar Info & Role Switcher -->
+        <div class="bg-guinda-950 text-slate-300 text-xs py-1.5 px-4 border-b border-guinda-800/80">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div class="flex items-center space-x-4">
+                    <span><i class="fa-solid fa-location-dot text-oro-400 mr-1.5"></i> Nuevo Laredo, Tamaulipas</span>
+                    <span class="hidden md:inline"><i class="fa-solid fa-graduation-cap text-oro-400 mr-1.5"></i> DGETI - SEMS</span>
+                </div>
+                
+                <!-- SELECTOR DE ROL (ALUMNO / ADMIN CON LOGIN) -->
+                <div class="flex items-center bg-guinda-900/90 rounded-full p-0.5 border border-oro-400/30">
+                    <span class="px-2.5 text-[11px] font-medium text-slate-300 uppercase tracking-wider hidden xs:inline">
+                        <i class="fa-solid fa-user-shield text-oro-400 mr-1"></i>Modo:
+                    </span>
+                    <button onclick="setRole('alumno')" id="role-btn-alumno" class="px-3 py-1 rounded-full font-semibold text-xs transition-all duration-200 bg-oro-400 text-slate-900 shadow-sm">
+                        <i class="fa-solid fa-user mr-1"></i> Alumno
+                    </button>
+                    <button onclick="intentarAccesoAdmin()" id="role-btn-admin" class="px-3 py-1 rounded-full font-semibold text-xs transition-all duration-200 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-lock mr-1" id="icon-lock-admin"></i> Admin / Docente
+                    </button>
+                    <!-- Botón Cerrar Sesión Admin -->
+                    <button onclick="cerrarSesionAdmin()" id="btn-logout-admin" class="hidden px-2 py-0.5 ml-1 rounded-full font-bold text-[10px] bg-red-600 hover:bg-red-700 text-white transition-all" title="Cerrar sesión de Administrador">
+                        <i class="fa-solid fa-right-from-bracket"></i> Salir
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Header Bar -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-4 cursor-pointer" onclick="switchTab('avisos')">
+                    <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center font-extrabold text-guinda-800 text-xl shadow-lg border-2 border-oro-400 shrink-0 transform hover:scale-105 transition-transform">
+                        234
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-extrabold text-xl md:text-2xl tracking-tight text-white">CBTis 234</h1>
+                            <span class="bg-oro-400/20 text-oro-300 border border-oro-400/40 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Oficial</span>
+                        </div>
+                        <p class="text-xs text-oro-300 font-medium tracking-wide">Centro de Bachillerato Tecnológico Industrial y de Servicios N° 234</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Tabs -->
+                <nav class="hidden md:flex items-center space-x-1">
+                    <button onclick="switchTab('avisos')" id="nav-avisos" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-white/10 text-white shadow-inner border border-white/10">
+                        <i class="fa-solid fa-bullhorn text-oro-400 mr-2"></i>Muro de Avisos
+                    </button>
+                    <button onclick="switchTab('cartas')" id="nav-cartas" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-200 hover:bg-white/10 hover:text-white">
+                        <i class="fa-solid fa-envelope-open-text text-oro-400 mr-2"></i>Cartas a Dirección
+                    </button>
+                    <button onclick="switchTab('clubes')" id="nav-clubes" class="nav-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-200 hover:bg-white/10 hover:text-white">
+                        <i class="fa-solid fa-users-viewfinder text-oro-400 mr-2"></i>Clubes y Talleres
+                    </button>
+                    <!-- Admin Panel Button (Protegido con Contraseña) -->
+                    <button onclick="intentarAccesoAdmin()" id="nav-admin" class="nav-btn hidden px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 text-oro-300 bg-oro-400/10 hover:bg-oro-400/20 border border-oro-400/40 ml-2">
+                        <i class="fa-solid fa-shield-halved text-oro-400 mr-2"></i>Panel Admin
+                    </button>
+                </nav>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden">
+                    <button id="mobile-menu-toggle" onclick="toggleMobileMenu()" type="button" class="text-white hover:text-oro-300 p-2 rounded-lg bg-guinda-900/50 border border-white/10">
+                        <i id="mobile-menu-icon" class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-guinda-900 border-t border-white/10 px-4 pt-3 pb-4 space-y-2">
+            <button onclick="switchTab('avisos')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-white hover:bg-white/10 flex items-center justify-between">
+                <span><i class="fa-solid fa-bullhorn text-oro-400 mr-3"></i>Muro de Avisos</span>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+            </button>
+            <button onclick="switchTab('cartas')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/10 flex items-center justify-between">
+                <span><i class="fa-solid fa-envelope-open-text text-oro-400 mr-3"></i>Cartas a Dirección</span>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+            </button>
+            <button onclick="switchTab('clubes')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-200 hover:bg-white/10 flex items-center justify-between">
+                <span><i class="fa-solid fa-users-viewfinder text-oro-400 mr-3"></i>Clubes y Talleres</span>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+            </button>
+            <button onclick="intentarAccesoAdmin()" id="mobile-nav-admin" class="hidden w-full text-left px-4 py-2.5 rounded-xl font-bold text-oro-300 bg-oro-400/10 hover:bg-oro-400/20 border border-oro-400/30 flex items-center justify-between">
+                <span><i class="fa-solid fa-shield-halved text-oro-400 mr-3"></i>Panel de Gestión (Admin)</span>
+                <i class="fa-solid fa-chevron-right text-xs text-oro-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- HERO / BANNER PRINCIPAL -->
+    <div class="bg-gradient-to-r from-slate-900 via-guinda-900 to-slate-900 text-white py-10 md:py-14 px-4 border-b border-slate-200 relative overflow-hidden shadow-inner">
+        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fbbf24_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        
+        <div class="max-w-7xl mx-auto text-center relative z-10">
+            <div class="inline-flex items-center gap-2 bg-oro-400/10 border border-oro-400/30 text-oro-300 text-xs font-bold px-3.5 py-1.5 rounded-full uppercase tracking-wider mb-4 shadow-sm backdrop-blur-sm">
+                <i class="fa-solid fa-star text-oro-400"></i> Comunidad Estudiantil Jaguares
+            </div>
+            <h2 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white mb-3">
+                Muro Digital e Informativo <span class="text-oro-400">CBTis 234</span>
+            </h2>
+            <p class="text-slate-300 text-sm md:text-base max-w-2xl mx-auto font-light leading-relaxed">
+                Portal oficial para avisos relevantes, convocatorias de becas, recepción directa de cartas para la dirección y registro en actividades extraescolares.
+            </p>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+
+        <!-- ================= TAB 1: MURO DE AVISOS ================= -->
+        <section id="tab-avisos" class="tab-content active">
+            <!-- Headers and Filters -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-200">
+                <div>
+                    <h3 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-2 h-7 bg-guinda-800 rounded-full inline-block"></span>
+                        Comunicados y Anuncios Oficiales
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Mantente informado sobre eventos, trámites y avisos importantes.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="contador-avisos" class="text-xs font-bold text-slate-600 bg-slate-200/80 px-3 py-1.5 rounded-xl">
+                        6 Comunicados
+                    </span>
+                    <select id="filtro-categoria" onchange="filtrarAvisos(this.value)" class="text-xs font-medium bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-guinda-800">
+                        <option value="todos">Todas las categorías</option>
+                        <option value="Oficial">Oficial</option>
+                        <option value="Becas">Becas</option>
+                        <option value="Exámenes">Exámenes</option>
+                        <option value="Cívico">Cívico</option>
+                        <option value="Deportes">Deportes</option>
+                        <option value="Vinculación">Vinculación</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grid de Tarjetas de Avisos -->
+            <div id="grid-avisos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- Card 1 -->
+                <div class="card-aviso bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group" data-categoria="Oficial">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bg-amber-100 text-amber-900 border border-amber-300/60 text-[11px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider inline-flex items-center">
+                                <i class="fa-solid fa-bullhorn mr-1.5 text-amber-700"></i> Oficial
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">Hoy</span>
+                        </div>
+                        <h4 class="font-bold text-lg text-slate-900 group-hover:text-guinda-800 transition-colors mb-2 leading-snug">
+                            Reunión General para Entrega de Reportes Evaluativos
+                        </h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Se convoca a todos los padres de familia y tutores a la entrega del reporte de calificaciones del primer parcial este viernes a las 8:00 AM en el auditorio del plantel.
+                        </p>
+                    </div>
+                    <div class="text-xs text-slate-500 border-t border-slate-100 pt-3.5 flex items-center justify-between font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-building text-guinda-800"></i> Dirección General</span>
+                        <span class="text-slate-400">Aviso #234-01</span>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="card-aviso bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group" data-categoria="Becas">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bg-blue-100 text-blue-900 border border-blue-300/60 text-[11px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider inline-flex items-center">
+                                <i class="fa-solid fa-graduation-cap mr-1.5 text-blue-700"></i> Becas
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">Ayer</span>
+                        </div>
+                        <h4 class="font-bold text-lg text-slate-900 group-hover:text-guinda-800 transition-colors mb-2 leading-snug">
+                            Apertura de Plataforma Beca Benito Juárez
+                        </h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Atención alumnos de nuevo ingreso: Ya se encuentra abierta la plataforma para la validación de expediente digital. Favor de acudir al módulo de Control Escolar para dudas.
+                        </p>
+                    </div>
+                    <div class="text-xs text-slate-500 border-t border-slate-100 pt-3.5 flex items-center justify-between font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-id-card text-guinda-800"></i> Serv. Escolares</span>
+                        <span class="text-slate-400">Aviso #234-02</span>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="card-aviso bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group" data-categoria="Exámenes">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bg-purple-100 text-purple-900 border border-purple-300/60 text-[11px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider inline-flex items-center">
+                                <i class="fa-solid fa-clock-rotate-left mr-1.5 text-purple-700"></i> Exámenes
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">Hace 2 días</span>
+                        </div>
+                        <h4 class="font-bold text-lg text-slate-900 group-hover:text-guinda-800 transition-colors mb-2 leading-snug">
+                            Calendario de Evaluaciones Extraordinarias
+                        </h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Queda publicado el rol de exámenes de regularización para alumnos con asignaturas pendientes del periodo anterior. Realizar pago previo en caja.
+                        </p>
+                    </div>
+                    <div class="text-xs text-slate-500 border-t border-slate-100 pt-3.5 flex items-center justify-between font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-book-bookmark text-guinda-800"></i> Depto. Académico</span>
+                        <span class="text-slate-400">Aviso #234-03</span>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="card-aviso bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group" data-categoria="Cívico">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bg-rose-100 text-rose-900 border border-rose-300/60 text-[11px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider inline-flex items-center">
+                                <i class="fa-solid fa-flag mr-1.5 text-rose-700"></i> Cívico
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">Hace 3 días</span>
+                        </div>
+                        <h4 class="font-bold text-lg text-slate-900 group-hover:text-guinda-800 transition-colors mb-2 leading-snug">
+                            Convocatoria Abierta: Banda de Guerra y Escolta
+                        </h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Buscamos nuevos integrantes para representar con honor al CBTis 234 en los desfiles cívicos institucionales. Ensayos en plaza cívica a las 2:00 PM.
+                        </p>
+                    </div>
+                    <div class="text-xs text-slate-500 border-t border-slate-100 pt-3.5 flex items-center justify-between font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-user-shield text-guinda-800"></i> Coor. Cívica</span>
+                        <span class="text-slate-400">Aviso #234-04</span>
+                    </div>
+                </div>
+
+                <!-- Card 5 -->
+                <div class="card-aviso bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group" data-categoria="Deportes">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bg-emerald-100 text-emerald-900 border border-emerald-300/60 text-[11px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider inline-flex items-center">
+                                <i class="fa-solid fa-trophy mr-1.5 text-emerald-700"></i> Deportes
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">Hace 4 días</span>
+                        </div>
+                        <h4 class="font-bold text-lg text-slate-900 group-hover:text-guinda-800 transition-colors mb-2 leading-snug">
+                            Torneo Intramuros de Fútbol 7 y Voleibol
+                        </h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Inscríbete con tu grupo al Torneo Deportivo Intramuros. Habrá trofeos y medallas para las tres mejores especialidades del semestre.
+                        </p>
+                    </div>
+                    <div class="text-xs text-slate-500 border-t border-slate-100 pt-3.5 flex items-center justify-between font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-futbol text-guinda-800"></i> Coor. Deportiva</span>
+                        <span class="text-slate-400">Aviso #234-05</span>
+                    </div>
+                </div>
+
+                <!-- Card 6 -->
+                <div class="card-aviso bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group" data-categoria="Vinculación">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="bg-indigo-100 text-indigo-900 border border-indigo-300/60 text-[11px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider inline-flex items-center">
+                                <i class="fa-solid fa-handshake mr-1.5 text-indigo-700"></i> Vinculación
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">Hace 5 días</span>
+                        </div>
+                        <h4 class="font-bold text-lg text-slate-900 group-hover:text-guinda-800 transition-colors mb-2 leading-snug">
+                            Registro de Servicio Social para 5to Semestre
+                        </h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Proceso de solicitud para liberación de servicio social en dependencias públicas y privadas autorizado. Descarga los formatos oficiales en la web.
+                        </p>
+                    </div>
+                    <div class="text-xs text-slate-500 border-t border-slate-100 pt-3.5 flex items-center justify-between font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-file-contract text-guinda-800"></i> Oficina Vinculación</span>
+                        <span class="text-slate-400">Aviso #234-06</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: CARTAS A DIRECCIÓN ================= -->
+        <section id="tab-cartas" class="tab-content">
+            <div class="max-w-3xl mx-auto">
+                <div class="bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
+                    
+                    <!-- Form Header Banner -->
+                    <div class="bg-gradient-to-r from-guinda-900 via-guinda-800 to-slate-900 p-6 md:p-8 text-white relative">
+                        <div class="absolute right-6 top-6 text-oro-400/20 text-6xl pointer-events-none">
+                            <i class="fa-solid fa-envelope-open-text"></i>
+                        </div>
+                        <span class="bg-oro-400/20 text-oro-300 border border-oro-400/30 text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                            Atención Directa
+                        </span>
+                        <h3 class="text-2xl md:text-3xl font-extrabold mt-2 text-white">Buzón de Cartas a Dirección</h3>
+                        <p class="text-slate-300 text-xs md:text-sm mt-1 max-w-xl">
+                            Envía tus solicitudes, propuestas de eventos, felicitaciones o reportes directamente al equipo directivo del plantel.
+                        </p>
+                    </div>
+
+                    <!-- Form Body -->
+                    <form id="form-cartas" onsubmit="enviarCarta(event)" class="p-6 md:p-8 space-y-6">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                    Nombre del Remitente <span class="text-slate-400 font-normal">(Opcional)</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i class="fa-solid fa-user"></i>
+                                    </span>
+                                    <input type="text" id="carta-nombre" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white transition-all" placeholder="Escribe tu nombre o déjalo anónimo">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                    Especialidad y Semestre <span class="text-red-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i class="fa-solid fa-graduation-cap"></i>
+                                    </span>
+                                    <input type="text" id="carta-grupo" required class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white transition-all" placeholder="Ej: Programación 4°A">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                    Tipo de Mensaje <span class="text-red-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i class="fa-solid fa-tag"></i>
+                                    </span>
+                                    <select id="carta-tipo" required class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white transition-all">
+                                        <option value="Propuesta de Mejora">Propuesta de Mejora</option>
+                                        <option value="Petición de Evento">Petición de Evento</option>
+                                        <option value="Queja / Reporte">Queja / Reporte</option>
+                                        <option value="Felicitación">Felicitación</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                    Correo Institucional o Contacto <span class="text-slate-400 font-normal">(Opcional)</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i class="fa-solid fa-at"></i>
+                                    </span>
+                                    <input type="email" id="carta-contacto" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white transition-all" placeholder="alumno@cbtis234.edu.mx">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                Contenido de la Carta / Mensaje <span class="text-red-500">*</span>
+                            </label>
+                            <textarea id="carta-mensaje" rows="5" required class="w-full p-4 bg-slate-50 border border-slate-300 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white transition-all" placeholder="Redacta de manera respetuosa tu propuesta, solicitud o mensaje para la Dirección del plantel..."></textarea>
+                        </div>
+
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900">
+                            <i class="fa-solid fa-shield-halved text-amber-600 text-lg mt-0.5"></i>
+                            <p>
+                                <strong class="font-bold">Garantía de Confidencialidad:</strong> Si decides enviar el mensaje de forma anónima, tu identidad no será revelada bajo ninguna circunstancia. Tu contribución ayuda a mejorar nuestro plantel.
+                            </p>
+                        </div>
+
+                        <button type="submit" class="w-full bg-guinda-800 hover:bg-guinda-900 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-paper-plane text-oro-400"></i> Enviar Carta a Dirección
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: CLUBES Y TALLERES ================= -->
+        <section id="tab-clubes" class="tab-content">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="bg-oro-100 text-oro-800 border border-oro-300 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    Formación Integral
+                </span>
+                <h3 class="text-3xl font-extrabold text-slate-900 mt-2">Clubes y Talleres Extraescolares</h3>
+                <p class="text-slate-600 text-sm mt-2">
+                    Desarrolla tus habilidades científicas, deportivas y artísticas. Haz clic en cada club para conocer horarios e inscribirte.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+                <!-- Club 1: Robótica -->
+                <div class="bg-white rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 rounded-full -mr-10 -mt-10 pointer-events-none"></div>
+                    <div>
+                        <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center text-3xl mb-5 shadow-inner group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-microchip"></i>
+                        </div>
+                        <span class="bg-amber-50 text-amber-700 text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">Tecnología</span>
+                        <h4 class="font-bold text-xl text-slate-900 mt-2 mb-2">Club de Robótica e IA</h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Diseño de prototipos, automatización, programación de Arduino y competencias nacionales de mecatrónica.
+                        </p>
+                    </div>
+                    <button type="button" onclick="abrirModalClub('robotica')" class="w-full py-3 px-4 bg-slate-100 hover:bg-guinda-800 hover:text-white text-slate-800 font-bold text-xs rounded-xl transition-all duration-200 border border-slate-200 flex items-center justify-center gap-2">
+                        Ver Detalles e Inscripción <i class="fa-solid fa-arrow-right text-oro-400"></i>
+                    </button>
+                </div>
+
+                <!-- Club 2: Música -->
+                <div class="bg-white rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-rose-500/5 rounded-full -mr-10 -mt-10 pointer-events-none"></div>
+                    <div>
+                        <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center text-3xl mb-5 shadow-inner group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-guitar"></i>
+                        </div>
+                        <span class="bg-rose-50 text-rose-700 text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">Arte y Cultura</span>
+                        <h4 class="font-bold text-xl text-slate-900 mt-2 mb-2">Taller de Música y Ensamble</h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Aprende ejecución instrumental, canto, técnica vocal y participa en los festivales culturales del estado.
+                        </p>
+                    </div>
+                    <button type="button" onclick="abrirModalClub('musica')" class="w-full py-3 px-4 bg-slate-100 hover:bg-guinda-800 hover:text-white text-slate-800 font-bold text-xs rounded-xl transition-all duration-200 border border-slate-200 flex items-center justify-center gap-2">
+                        Ver Detalles e Inscripción <i class="fa-solid fa-arrow-right text-oro-400"></i>
+                    </button>
+                </div>
+
+                <!-- Club 3: Basquetbol -->
+                <div class="bg-white rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -mr-10 -mt-10 pointer-events-none"></div>
+                    <div>
+                        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-3xl mb-5 shadow-inner group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-basketball"></i>
+                        </div>
+                        <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">Deportes</span>
+                        <h4 class="font-bold text-xl text-slate-900 mt-2 mb-2">Selección de Basquetbol</h4>
+                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                            Entrenamiento deportivo de alto rendimiento táctico y físico para ligas intercolegiales y estatales DGETI.
+                        </p>
+                    </div>
+                    <button type="button" onclick="abrirModalClub('basquet')" class="w-full py-3 px-4 bg-slate-100 hover:bg-guinda-800 hover:text-white text-slate-800 font-bold text-xs rounded-xl transition-all duration-200 border border-slate-200 flex items-center justify-center gap-2">
+                        Ver Detalles e Inscripción <i class="fa-solid fa-arrow-right text-oro-400"></i>
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: PANEL DE ADMINISTRACIÓN / DOCENTE ================= -->
+        <section id="tab-admin" class="tab-content">
+            
+            <!-- Banner Informativo Admin -->
+            <div class="bg-amber-500/10 border border-amber-400/40 rounded-3xl p-6 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-amber-400 text-slate-900 rounded-2xl flex items-center justify-center text-xl font-bold shadow-md shrink-0">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-lg">Panel de Control Docente y Directivo</h3>
+                        <p class="text-xs text-slate-600">Gestión de avisos en tiempo real y revisión de correspondencia institucional.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-3 py-1 rounded-full uppercase flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sesión Autorizada
+                    </span>
+                    <button onclick="cerrarSesionAdmin()" class="bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold px-3 py-1 rounded-full border border-red-300 transition-colors">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i> Cerrar Sesión
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- Formulario Publicar Nuevo Aviso -->
+                <div class="lg:col-span-5 bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 md:p-8">
+                    <div class="flex items-center justify-between mb-6 pb-3 border-b">
+                        <h4 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-guinda-800"></i> Publicar Nuevo Aviso
+                        </h4>
+                        <span class="text-[10px] font-bold bg-guinda-50 text-guinda-800 px-2 py-0.5 rounded">En vivo</span>
+                    </div>
+
+                    <form id="form-admin-aviso" onsubmit="publicarAvisoAdmin(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Título del Anuncio</label>
+                            <input type="text" id="admin-titulo" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white" placeholder="Ej: Suspensión de labores por CTE">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Categoría</label>
+                                <select id="admin-categoria" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white">
+                                    <option value="Oficial">Oficial</option>
+                                    <option value="Becas">Becas</option>
+                                    <option value="Exámenes">Exámenes</option>
+                                    <option value="Cívico">Cívico</option>
+                                    <option value="Deportes">Deportes</option>
+                                    <option value="Vinculación">Vinculación</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Emisor / Depto.</label>
+                                <input type="text" id="admin-autor" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white" placeholder="Ej: Subdirección">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Contenido Detallado</label>
+                            <textarea id="admin-contenido" rows="4" required class="w-full p-4 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800 focus:bg-white" placeholder="Redacta el contenido que verán los alumnos..."></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Publicar Inmediatamente
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Tabla Correspondencia / Cartas Recibidas -->
+                <div class="lg:col-span-7 bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 md:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-6 pb-3 border-b">
+                            <div>
+                                <h4 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-inbox text-guinda-800"></i> Bandeja de Cartas a Dirección
+                                </h4>
+                                <p class="text-xs text-slate-500">Mensajes recibidos desde el formulario estudiantil.</p>
+                            </div>
+                            <span id="badge-cartas-total" class="bg-red-100 text-red-800 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-full">
+                                2 Mensajes
+                            </span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-100 text-slate-700 uppercase font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Remitente</th>
+                                        <th class="p-3">Especialidad</th>
+                                        <th class="p-3">Tipo</th>
+                                        <th class="p-3">Estatus</th>
+                                        <th class="p-3 text-right">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-cartas-admin" class="divide-y divide-slate-100 font-medium">
+                                    <!-- Carta Demo 1 -->
+                                    <tr id="row-carta-1" class="hover:bg-slate-50/80 transition-colors">
+                                        <td class="p-3 font-semibold text-slate-900">Anónimo</td>
+                                        <td class="p-3 text-slate-600">Programación 5°A</td>
+                                        <td class="p-3">
+                                            <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">Propuesta</span>
+                                        </td>
+                                        <td class="p-3">
+                                            <span class="text-amber-600 font-bold inline-flex items-center"><i class="fa-solid fa-clock mr-1"></i> Pendiente</span>
+                                        </td>
+                                        <td class="p-3 text-right">
+                                            <button onclick="marcarAtendido('row-carta-1')" class="px-2.5 py-1 bg-slate-200 hover:bg-emerald-600 hover:text-white rounded-lg text-[11px] font-bold transition-colors">
+                                                Atender
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <!-- Carta Demo 2 -->
+                                    <tr id="row-carta-2" class="hover:bg-slate-50/80 transition-colors">
+                                        <td class="p-3 font-semibold text-slate-900">Juan Carlos P.</td>
+                                        <td class="p-3 text-slate-600">Electricidad 6°B</td>
+                                        <td class="p-3">
+                                            <span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">Petición</span>
+                                        </td>
+                                        <td class="p-3">
+                                            <span class="text-emerald-600 font-bold inline-flex items-center"><i class="fa-solid fa-circle-check mr-1"></i> Atendido</span>
+                                        </td>
+                                        <td class="p-3 text-right">
+                                            <span class="text-slate-400 italic text-[10px]">Revisado</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between text-xs text-slate-400">
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-database text-oro-500"></i> Conectado con la base de datos de Dirección</span>
+                        <span>CBTis 234 - 2026</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+
+    <!-- MODAL AUTENTICACIÓN ADMIN (CONTRASEÑA) -->
+    <div id="modal-auth-admin" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden modal-animate relative border border-slate-200">
+            <div class="bg-guinda-900 p-6 text-white text-center relative">
+                <button type="button" onclick="cerrarModalAuth()" class="absolute top-4 right-4 text-slate-300 hover:text-white bg-white/10 w-8 h-8 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+                <div class="w-14 h-14 bg-oro-400 text-slate-900 rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-3 shadow-lg">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="text-xl font-extrabold text-white">Acceso Administrativo</h3>
+                <p class="text-xs text-slate-300 mt-1">Ingresa la clave docente para acceder al panel de control.</p>
+            </div>
+
+            <form onsubmit="validarPasswordAdmin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Contraseña de Administrador</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i class="fa-solid fa-key"></i>
+                        </span>
+                        <input type="password" id="admin-pass-input" required class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-guinda-800" placeholder="••••••••">
+                    </div>
+                    <p id="error-pass-msg" class="text-xs text-red-600 font-bold mt-1.5 hidden flex items-center gap-1">
+                        <i class="fa-solid fa-circle-exclamation"></i> Contraseña incorrecta. Intenta nuevamente.
+                    </p>
+                    <p class="text-[11px] text-slate-400 mt-2">
+                        <i class="fa-solid fa-circle-info mr-1"></i> Clave por defecto: <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700 font-mono">cbtis234</code>
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="cerrarModalAuth()" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-all">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 text-xs font-bold bg-guinda-800 hover:bg-guinda-900 text-white rounded-xl shadow-md transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-unlock text-oro-400"></i> Ingresar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL INTERACTIVO DE DETALLES DE CLUBES -->
+    <div id="modal-club" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden modal-animate relative border border-slate-200">
+            
+            <button type="button" onclick="cerrarModalClub()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full flex items-center justify-center transition-all z-10">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+
+            <!-- Modal Header -->
+            <div class="p-6 bg-slate-50 border-b border-slate-100 flex items-center gap-4">
+                <div id="modal-club-icon" class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-inner shrink-0">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div>
+                    <span id="modal-club-category" class="text-[10px] font-bold text-oro-600 uppercase tracking-widest">Categoría</span>
+                    <h3 id="modal-club-title" class="text-xl font-extrabold text-slate-900 leading-tight">Nombre del Club</h3>
+                </div>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="p-6 space-y-5">
+                <p id="modal-club-description" class="text-slate-600 text-sm leading-relaxed"></p>
+
+                <!-- Information Grid -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/60 space-y-2.5 text-xs">
+                    <div class="flex items-center gap-3 text-slate-700">
+                        <i class="fa-regular fa-clock text-guinda-800 w-4 text-center"></i>
+                        <span class="font-bold">Horario:</span>
+                        <span id="modal-club-schedule" class="text-slate-600"></span>
+                    </div>
+                    <div class="flex items-center gap-3 text-slate-700">
+                        <i class="fa-solid fa-location-dot text-guinda-800 w-4 text-center"></i>
+                        <span class="font-bold">Lugar:</span>
+                        <span id="modal-club-location" class="text-slate-600"></span>
+                    </div>
+                    <div class="flex items-center gap-3 text-slate-700">
+                        <i class="fa-solid fa-user-tie text-guinda-800 w-4 text-center"></i>
+                        <span class="font-bold">Instructor:</span>
+                        <span id="modal-club-instructor" class="text-slate-600"></span>
+                    </div>
+                </div>
+
+                <!-- Requirements -->
+                <div>
+                    <h5 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Requisitos de Inscripción:</h5>
+                    <ul id="modal-club-requirements" class="text-xs text-slate-600 space-y-1.5 list-disc list-inside"></ul>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+                <button type="button" onclick="cerrarModalClub()" class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition-all">
+                    Cancelar
+                </button>
+                <button type="button" onclick="confirmarInscripcionClub()" class="px-5 py-2.5 text-xs font-bold bg-guinda-800 hover:bg-guinda-900 text-white rounded-xl shadow-md transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-check text-oro-400"></i> Registrar Preinscripción
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- FOOTER INSTITUCIONAL -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-8 border-t-4 border-guinda-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+            <div>
+                <p class="font-bold text-slate-200">CBTis N° 234 - "Josefa Ortiz de Domínguez"</p>
+                <p class="text-slate-500 mt-0.5">Educación Tecnológica Industrial de Excelencia.</p>
+            </div>
+            <div class="flex items-center space-x-4 text-slate-300">
+                <a href="#" class="hover:text-oro-400 transition-colors"><i class="fa-brands fa-facebook text-lg"></i></a>
+                <a href="#" class="hover:text-oro-400 transition-colors"><i class="fa-brands fa-x-twitter text-lg"></i></a>
+                <a href="#" class="hover:text-oro-400 transition-colors"><i class="fa-solid fa-globe text-lg"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LÓGICO COMPLETO -->
+    <script>
+        // CONTRASEÑA ADMIN DEFINIDA
+        const ADMIN_PASSWORD = "cbtis234";
+
+        /* Base de datos de clubes */
+        const baseClubes = {
+            robotica: {
+                title: "Club de Robótica e Inteligencia Artificial",
+                category: "Tecnología e Innovación",
+                icon: "fa-microchip",
+                bgClass: "bg-amber-100 text-amber-600",
+                description: "Aprende programación de microcontroladores (Arduino/ESP32), diseño 3D y ensamblaje de robots para torneos nacionales de mecatrónica.",
+                schedule: "Lunes y Miércoles de 3:00 PM a 5:00 PM",
+                location: "Laboratorio de Ciberseguridad y Robótica",
+                instructor: "Ing. Roberto Martínez S.",
+                requirements: [
+                    "Ser alumno activo del CBTis 234",
+                    "Interés en ciencia y lógica de programación",
+                    "Disponibilidad de horario por las tardes"
+                ]
+            },
+            musica: {
+                title: "Taller de Música y Ensamble",
+                category: "Arte y Cultura",
+                icon: "fa-guitar",
+                bgClass: "bg-rose-100 text-rose-600",
+                description: "Desarrolla tus habilidades en guitarra, teclado, canto y percusión. Participa en las galas culturales del plantel.",
+                schedule: "Viernes de 2:00 PM a 5:00 PM",
+                location: "Auditorio Principal del Plantel",
+                instructor: "Profra. Elena Gómez L.",
+                requirements: [
+                    "Compromiso de asistencia a ensayos",
+                    "Ganas de aprender solfeo o instrumento"
+                ]
+            },
+            basquet: {
+                title: "Selección de Basquetbol Jaguares",
+                category: "Deporte y Salud",
+                icon: "fa-basketball",
+                bgClass: "bg-emerald-100 text-emerald-600",
+                description: "Forma parte del equipo representativo del plantel. Entrenamiento táctico, acondicionamiento físico y competencias estatales DGETI.",
+                schedule: "Lunes a Jueves de 4:00 PM a 6:00 PM",
+                location: "Cancha Deportiva Central",
+                instructor: "Entrenador Javier Solís",
+                requirements: [
+                    "Ropa y calzado deportivo adecuado",
+                    "Certificado médico reciente de aptitud física"
+                ]
+            }
+        };
+
+        let currentRole = 'alumno';
+        let isAdminAutenticado = false;
+        let clubSeleccionadoActual = null;
+
+        /* Alternar entre Pestañas */
+        function switchTab(tabId) {
+            // Proteger pestaña Admin si no está autenticado
+            if (tabId === 'admin' && !isAdminAutenticado) {
+                intentarAccesoAdmin();
+                return;
+            }
+
+            // Ocultar todas las secciones
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            
+            // Desactivar botones desktop
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white/10', 'text-white', 'shadow-inner', 'border-white/10');
+                btn.classList.add('text-slate-200');
+            });
+
+            // Activar tab actual
+            const targetTab = document.getElementById('tab-' + tabId);
+            if (targetTab) {
+                targetTab.classList.add('active');
+            }
+
+            // Destacar botón desktop
+            const targetBtn = document.getElementById('nav-' + tabId);
+            if (targetBtn) {
+                targetBtn.classList.add('bg-white/10', 'text-white', 'shadow-inner', 'border-white/10');
+                targetBtn.classList.remove('text-slate-200');
+            }
+
+            // Cerrar menú móvil si está abierto
+            document.getElementById('mobile-menu').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* Intentar Entrar a Modo Admin (Abre Modal de Contraseña) */
+        function intentarAccesoAdmin() {
+            if (isAdminAutenticado) {
+                setRole('admin');
+            } else {
+                document.getElementById('admin-pass-input').value = '';
+                document.getElementById('error-pass-msg').classList.add('hidden');
+                document.getElementById('modal-auth-admin').classList.remove('hidden');
+                setTimeout(() => document.getElementById('admin-pass-input').focus(), 100);
+            }
+        }
+
+        function cerrarModalAuth() {
+            document.getElementById('modal-auth-admin').classList.add('hidden');
+        }
+
+        /* Validar Contraseña de Admin */
+        function validarPasswordAdmin(e) {
+            e.preventDefault();
+            const pass = document.getElementById('admin-pass-input').value;
+            const errorMsg = document.getElementById('error-pass-msg');
+
+            if (pass === ADMIN_PASSWORD) {
+                isAdminAutenticado = true;
+                cerrarModalAuth();
+                setRole('admin');
+                mostrarToast('Autenticación Exitosa', 'Bienvenido al Panel de Administración');
+            } else {
+                errorMsg.classList.remove('hidden');
+                document.getElementById('admin-pass-input').value = '';
+                document.getElementById('admin-pass-input').focus();
+            }
+        }
+
+        /* Cerrar Sesión Admin */
+        function cerrarSesionAdmin() {
+            isAdminAutenticado = false;
+            setRole('alumno');
+            mostrarToast('Sesión Cerrada', 'Has vuelto al modo Alumno');
+        }
+
+        /* Cambiar Rol de Usuario en UI */
+        function setRole(role) {
+            currentRole = role;
+            const btnAlumno = document.getElementById('role-btn-alumno');
+            const btnAdmin = document.getElementById('role-btn-admin');
+            const navAdmin = document.getElementById('nav-admin');
+            const mobileNavAdmin = document.getElementById('mobile-nav-admin');
+            const btnLogout = document.getElementById('btn-logout-admin');
+            const iconLock = document.getElementById('icon-lock-admin');
+
+            if (role === 'admin' && isAdminAutenticado) {
+                btnAdmin.className = "px-3 py-1 rounded-full font-semibold text-xs transition-all duration-200 bg-oro-400 text-slate-900 shadow-sm";
+                btnAlumno.className = "px-3 py-1 rounded-full font-semibold text-xs transition-all duration-200 text-slate-300 hover:text-white";
+                navAdmin.classList.remove('hidden');
+                mobileNavAdmin.classList.remove('hidden');
+                btnLogout.classList.remove('hidden');
+                iconLock.className = "fa-solid fa-unlock text-emerald-800 mr-1";
+                
+                switchTab('admin');
+            } else {
+                btnAlumno.className = "px-3 py-1 rounded-full font-semibold text-xs transition-all duration-200 bg-oro-400 text-slate-900 shadow-sm";
+                btnAdmin.className = "px-3 py-1 rounded-full font-semibold text-xs transition-all duration-200 text-slate-300 hover:text-white";
+                navAdmin.classList.add('hidden');
+                mobileNavAdmin.classList.add('hidden');
+                btnLogout.classList.add('hidden');
+                iconLock.className = "fa-solid fa-lock mr-1";
+                
+                switchTab('avisos');
+            }
+        }
+
+        /* Filtrar Avisos por Categoría */
+        function filtrarAvisos(categoria) {
+            const cards = document.querySelectorAll('.card-aviso');
+            let visibles = 0;
+
+            cards.forEach(card => {
+                const catCard = card.getAttribute('data-categoria');
+                if (categoria === 'todos' || catCard === categoria) {
+                    card.style.display = 'flex';
+                    visibles++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            document.getElementById('contador-avisos').textContent = `${visibles} Comunicados`;
+        }
+
+        /* Enviar Carta a Dirección (Formulario Alumno) */
+        function enviarCarta(event) {
+            event.preventDefault();
+
+            const nombre = document.getElementById('carta-nombre').value.trim() || 'Anónimo';
+            const grupo = document.getElementById('carta-grupo').value.trim();
+            const tipo = document.getElementById('carta-tipo').value;
+
+            // Insertar en la tabla del panel Admin en tiempo real
+            const tablaAdmin = document.getElementById('tabla-cartas-admin');
+            const newRowId = 'row-carta-' + Date.now();
+            
+            const newTr = document.createElement('tr');
+            newTr.id = newRowId;
+            newTr.className = "hover:bg-slate-50/80 transition-colors bg-emerald-50/40";
+            newTr.innerHTML = `
+                <td class="p-3 font-semibold text-slate-900">${nombre}</td>
+                <td class="p-3 text-slate-600">${grupo}</td>
+                <td class="p-3">
+                    <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">${tipo}</span>
+                </td>
+                <td class="p-3">
+                    <span class="text-amber-600 font-bold inline-flex items-center"><i class="fa-solid fa-clock mr-1"></i> Pendiente</span>
+                </td>
+                <td class="p-3 text-right">
+                    <button onclick="marcarAtendido('${newRowId}')" class="px-2.5 py-1 bg-slate-200 hover:bg-emerald-600 hover:text-white rounded-lg text-[11px] font-bold transition-colors">
+                        Atender
+                    </button>
+                </td>
+            `;
+
+            tablaAdmin.prepend(newTr);
+
+            mostrarToast('Carta Enviada', 'Tu mensaje ha sido registrado correctamente para la Dirección.');
+            document.getElementById('form-cartas').reset();
+        }
+
+        /* Publicar Aviso desde el Panel de Admin */
+        function publicarAvisoAdmin(event) {
+            event.preventDefault();
+
+            const titulo = document.getElementById('admin-titulo').value.trim();
+            const categoria = document.getElementById('admin-categoria').value;
+            const autor = document.getElementById('admin-autor').value.trim();
+            const contenido = document.getElementById('admin-contenido').value.trim();
+
+            const gridAvisos = document.getElementById('grid-avisos');
+            const newCard = document.createElement('div');
+            newCard.className = "card-aviso bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-slate-200/80 p-6 flex flex-col justify-between group border-l-4 border-l-guinda-800";
+            newCard.setAttribute('data-categoria', categoria);
+
+            newCard.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-guinda-100 text-guinda-900 border border-guinda-300/60 text-[11px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider inline-flex items-center">
+                            <i class="fa-solid fa-bullhorn mr-1.5 text-guinda-800"></i> ${categoria}
+                        </span>
+                        <span class="text-[11px] text-emerald-600 font-bold">Nuevo</span>
+                    </div>
+                    <h4 class="font-bold text-lg text-slate-900 group-hover:text-guinda-800 transition-colors mb-2 leading-snug">
+                        ${titulo}
+                    </h4>
+                    <p class="text-slate-600 text-sm mb-6 leading-relaxed">
+                        ${contenido}
+                    </p>
+                </div>
+                <div class="text-xs text-slate-500 border-t border-slate-100 pt-3.5 flex items-center justify-between font-medium">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-user-check text-guinda-800"></i> ${autor}</span>
+                    <span class="text-slate-400">Hace un momento</span>
+                </div>
+            `;
+
+            gridAvisos.prepend(newCard);
+            mostrarToast('Aviso Publicado', 'El comunicado ha sido añadido al Muro de Avisos.');
+            document.getElementById('form-admin-aviso').reset();
+            switchTab('avisos');
+        }
+
+        /* Marcar Carta como Atendida en Admin */
+        function marcarAtendido(rowId) {
+            const row = document.getElementById(rowId);
+            if (row) {
+                const statusTd = row.children[3];
+                const actionTd = row.children[4];
+
+                statusTd.innerHTML = `<span class="text-emerald-600 font-bold inline-flex items-center"><i class="fa-solid fa-circle-check mr-1"></i> Atendido</span>`;
+                actionTd.innerHTML = `<span class="text-slate-400 italic text-[10px]">Revisado</span>`;
+                mostrarToast('Estatus Actualizado', 'El mensaje fue marcado como atendido.');
+            }
+        }
+
+        /* Modal de Clubes */
+        function abrirModalClub(key) {
+            const data = baseClubes[key];
+            if (!data) return;
+
+            clubSeleccionadoActual = data;
+
+            document.getElementById('modal-club-title').textContent = data.title;
+            document.getElementById('modal-club-category').textContent = data.category;
+            document.getElementById('modal-club-description').textContent = data.description;
+            document.getElementById('modal-club-schedule').textContent = data.schedule;
+            document.getElementById('modal-club-location').textContent = data.location;
+            document.getElementById('modal-club-instructor').textContent = data.instructor;
+
+            const iconContainer = document.getElementById('modal-club-icon');
+            iconContainer.className = `w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-inner shrink-0 ${data.bgClass || 'bg-amber-100 text-amber-600'}`;
+            iconContainer.innerHTML = `<i class="fa-solid ${data.icon}"></i>`;
+
+            const reqUl = document.getElementById('modal-club-requirements');
+            reqUl.innerHTML = '';
+            data.requirements.forEach(req => {
+                const li = document.createElement('li');
+                li.textContent = req;
+                reqUl.appendChild(li);
+            });
+
+            document.getElementById('modal-club').classList.remove('hidden');
+        }
+
+        function cerrarModalClub() {
+            document.getElementById('modal-club').classList.add('hidden');
+        }
+
+        function confirmarInscripcionClub() {
+            if (clubSeleccionadoActual) {
+                cerrarModalClub();
+                mostrarToast('Preinscripción Registrada', `Te has registrado correctamente en ${clubSeleccionadoActual.title}.`);
+            }
+        }
+
+        /* Mobile Menu Toggle */
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        /* Sistema Toast Notifications */
+        function mostrarToast(titulo, mensaje) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = "toast-enter bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-slate-700 flex items-start gap-3 max-w-sm pointer-events-auto";
+            toast.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-guinda-800 text-oro-400 flex items-center justify-center font-bold text-sm shrink-0">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <div class="flex-grow">
+                    <h5 class="font-bold text-xs text-white">${titulo}</h5>
+                    <p class="text-[11px] text-slate-300 mt-0.5">${mensaje}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(100%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Obtener avisos desde el servidor XAMPP/PHP
+fetch('http://localhost/cbtis234-web/api_avisos.php')
+  .then(response => response.json())
+  .then(datos => {
+      console.log("Datos cargados desde MySQL:", datos);
+      // Aquí renderizas las tarjetas en el DOM de tu página
+  })
+  .catch(error => console.error("Error al obtener avisos:", error));
+  
+    </script>
+</body>
+</html>

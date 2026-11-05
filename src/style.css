@@ -1,0 +1,54 @@
+body { 
+    font-family: 'Poppins', sans-serif; 
+}
+
+.bg-guinda { 
+    background-color: #6b1d2f; 
+}
+
+.text-guinda { 
+    color: #6b1d2f; 
+}
+
+.border-guinda { 
+    border-color: #6b1d2f; 
+}
+
+.hover-guinda:hover { 
+    background-color: #521523; 
+}
+
+.tab-content { 
+    display: none; 
+}
+
+.tab-content.active { 
+    display: block; 
+    animation: fadeIn 0.3s ease-in-out; 
+}
+
+@keyframes fadeIn {
+    from { 
+        opacity: 0; 
+        transform: translateY(6px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}
+
+#club-modal:not(.hidden) .modal-box {
+    animation: popIn 0.25s ease-out;
+}
+
+@keyframes popIn {
+    from { 
+        opacity: 0; 
+        transform: scale(0.95); 
+    }
+    to { 
+        opacity: 1; 
+        transform: scale(1); 
+    }
+}
