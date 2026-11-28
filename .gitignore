@@ -3,3 +3,7 @@
 dist/
 .DS_Store
 *.log
+
+# Papelería de alumnos: NUNCA subir documentos personales a GitHub
+storage/papeleria/*
+!storage/papeleria/.htaccess

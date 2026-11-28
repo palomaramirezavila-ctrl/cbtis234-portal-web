@@ -1,0 +1,20 @@
+# Límites de subida (solo aplica si Apache usa mod_php, como en XAMPP).
+# 4 documentos de hasta 3 MB caben en 20 MB.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 5M
+    php_value post_max_size 20M
+    php_value max_file_uploads 10
+</IfModule>
+<IfModule mod_php7.c>
+    php_value upload_max_filesize 5M
+    php_value post_max_size 20M
+</IfModule>
+<IfModule mod_php8.c>
+    php_value upload_max_filesize 5M
+    php_value post_max_size 20M
+</IfModule>
+
+# No exponer los archivos internos
+<FilesMatch "^(_bootstrap|config)\.php$">
+    Require all denied
+</FilesMatch>
